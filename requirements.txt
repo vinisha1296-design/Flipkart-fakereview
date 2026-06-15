@@ -1,0 +1,11 @@
+
+# Anti-detection (optional but helpful)
+undetected-chromedriver>=3.5.5
+flask
+scikit-learn
+scipy
+numpy
+nltk
+selenium
+webdriver-manager
+beautifulsoup4

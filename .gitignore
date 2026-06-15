@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+venv/
+.env/
+
+# Flask
+instance/
+.env
+*.log
+
+# Browser / Selenium debug files
+flipkart_debug.html
+meesho_debug_text.txt
+
+# Large model files
+*.pkl
+
+# OS files
+.DS_Store
+Thumbs.db

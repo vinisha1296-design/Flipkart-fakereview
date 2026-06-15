@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReviewGuard — Flipkart Fake Review Detector</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #060D1F; --bg-card: #0C1729; --bg-input: #0F1E35;
+            --indigo: #6366F1; --emerald: #10B981; --rose: #F43F5E;
+            --slate: #94A3B8; --slate-dim: #475569; --white: #F1F5F9;
+            --border: rgba(99,102,241,0.18);
+        }
+        body { background:var(--bg); color:var(--white); font-family:'Inter',sans-serif; min-height:100vh; overflow-x:hidden; }
+        body::before {
+            content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+            background-image: linear-gradient(rgba(99,102,241,0.03) 1px,transparent 1px), linear-gradient(90deg,rgba(99,102,241,0.03) 1px,transparent 1px);
+            background-size:40px 40px;
+        }
+        .orb { position:fixed; border-radius:50%; filter:blur(120px); pointer-events:none; z-index:0; }
+        .orb-1 { width:600px;height:600px; background:radial-gradient(circle,rgba(99,102,241,.13),transparent 70%); top:-200px;left:50%;transform:translateX(-50%); }
+        .orb-2 { width:400px;height:400px; background:radial-gradient(circle,rgba(16,185,129,.07),transparent 70%); bottom:0;left:-100px; }
+        .orb-3 { width:350px;height:350px; background:radial-gradient(circle,rgba(244,63,94,.06),transparent 70%); bottom:100px;right:-80px; }
+
+        nav { position:sticky;top:0;z-index:100; backdrop-filter:blur(20px); background:rgba(6,13,31,.85); border-bottom:1px solid var(--border); padding:16px 48px; display:flex;align-items:center;justify-content:space-between; }
+        .nav-brand { font-family:'Space Grotesk',sans-serif; font-weight:700;font-size:19px; display:flex;align-items:center;gap:10px; letter-spacing:-.5px; }
+        .brand-icon { width:34px;height:34px; background:linear-gradient(135deg,var(--indigo),#818CF8); border-radius:8px; display:flex;align-items:center;justify-content:center; font-size:16px; }
+        .nav-pill { font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--indigo); background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.28);padding:4px 12px;border-radius:20px; }
+
+        .hero { position:relative;z-index:1; text-align:center; padding:90px 24px 64px; }
+        .hero-eyebrow { display:inline-flex;align-items:center;gap:8px; font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--indigo); background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.25);padding:6px 16px;border-radius:20px; margin-bottom:28px; }
+        .pulse-dot { width:6px;height:6px;border-radius:50%;background:var(--indigo); animation:pulse 2s ease-in-out infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+        h1 { font-family:'Space Grotesk',sans-serif; font-size:clamp(38px,6vw,68px); font-weight:700;line-height:1.07;letter-spacing:-2px;margin-bottom:20px; }
+        .gradient-text { background:linear-gradient(135deg,#6366F1 0%,#A5B4FC 50%,#10B981 100%); -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+        .hero-sub { font-size:17px;color:var(--slate);line-height:1.7;max-width:500px;margin:0 auto 52px; }
+
+        .stats-row { display:flex;justify-content:center;align-items:center;gap:40px;flex-wrap:wrap;margin-bottom:60px; }
+        .stat { text-align:center; }
+        .stat-val { font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700; background:linear-gradient(135deg,var(--white),var(--slate));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+        .stat-lbl { font-size:12px;color:var(--slate-dim);margin-top:2px; }
+        .vdiv { width:1px;height:36px;background:var(--border); }
+
+        .form-wrap { position:relative;z-index:1; max-width:740px;margin:0 auto 80px;padding:0 24px; }
+        .form-card { background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:32px; box-shadow:0 24px 64px rgba(0,0,0,.4);position:relative;overflow:hidden; }
+        .form-card::before { content:'';position:absolute;top:0;left:0;right:0;height:1px; background:linear-gradient(90deg,transparent,rgba(99,102,241,.6),transparent); }
+        .input-row { display:flex;gap:12px; }
+        .input-box { flex:1;position:relative; }
+        .input-ico { position:absolute;left:15px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none;color:var(--slate-dim); }
+        input[type="url"] { width:100%;background:var(--bg-input);border:1px solid rgba(99,102,241,.2);border-radius:12px;padding:16px 16px 16px 44px;font-size:15px;color:var(--white);font-family:'Inter',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s; }
+        input[type="url"]::placeholder { color:var(--slate-dim); }
+        input[type="url"]:focus { border-color:var(--indigo);box-shadow:0 0 0 3px rgba(99,102,241,.12); }
+        .btn-submit { background:linear-gradient(135deg,#6366F1,#818CF8);color:#fff;border:none;border-radius:12px;padding:16px 26px;font-size:15px;font-weight:600;font-family:'Space Grotesk',sans-serif;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px;box-shadow:0 4px 24px rgba(99,102,241,.35);transition:opacity .2s,transform .15s,box-shadow .2s; }
+        .btn-submit:hover { opacity:.9;transform:translateY(-1px);box-shadow:0 8px 32px rgba(99,102,241,.45); }
+        .btn-submit:active { transform:translateY(0); }
+        .btn-spinner { display:none;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .7s linear infinite; }
+        @keyframes spin { to{transform:rotate(360deg)} }
+        .btn-submit.loading .btn-label { display:none; }
+        .btn-submit.loading .btn-spinner { display:block; }
+        .form-hint { margin-top:14px;font-size:13px;color:var(--slate-dim);display:flex;align-items:center;gap:6px; }
+
+        .error-wrap { position:relative;z-index:1;max-width:740px;margin:0 auto 36px;padding:0 24px; }
+        .error-inner { background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.25);border-radius:14px;padding:16px 20px;display:flex;align-items:flex-start;gap:12px; }
+        .error-ico { font-size:18px;flex-shrink:0; }
+        .error-txt { font-size:14px;color:#FDA4AF;line-height:1.55; }
+
+        .results-wrap { position:relative;z-index:1;max-width:1140px;margin:0 auto;padding:0 24px 80px; }
+        .results-topbar { display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px; }
+        .results-title { font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700; }
+        .badge-row { display:flex;gap:10px; }
+        .badge { font-size:12px;font-weight:600;padding:5px 13px;border-radius:20px;display:inline-flex;align-items:center;gap:5px; }
+        .badge-f { background:rgba(244,63,94,.12);color:#FDA4AF;border:1px solid rgba(244,63,94,.25); }
+        .badge-r { background:rgba(16,185,129,.1);color:#6EE7B7;border:1px solid rgba(16,185,129,.2); }
+
+        .summary { background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:20px 28px;margin-bottom:28px;display:flex;gap:32px;flex-wrap:wrap;align-items:center; }
+        .sum-item { text-align:center; }
+        .sum-num { font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700; }
+        .c-indigo{color:var(--indigo)} .c-rose{color:var(--rose)} .c-green{color:var(--emerald)}
+        .sum-lbl { font-size:12px;color:var(--slate-dim);margin-top:2px; }
+        .sdiv { width:1px;background:var(--border);align-self:stretch;min-height:36px; }
+        .trust-block { flex:1;min-width:160px; }
+        .trust-top { display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--slate);margin-bottom:8px; }
+        .trust-score { font-weight:700;font-size:14px; }
+        .trust-track { height:8px;background:rgba(244,63,94,.2);border-radius:8px;overflow:hidden; }
+        .trust-fill { height:100%;background:linear-gradient(90deg,var(--emerald),#34D399);border-radius:8px;transition:width 1.2s ease; }
+
+        .review-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:20px; }
+        .rcard { background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:24px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;animation:fadeUp .45s ease both; }
+        .rcard:hover { transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,0,0,.3); }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+        .rcard::before { content:'';position:absolute;top:0;left:0;right:0;height:2px; }
+        .rcard.fake { border-color:rgba(244,63,94,.25);background:linear-gradient(150deg,#0C1729,rgba(244,63,94,.04)); }
+        .rcard.fake::before { background:linear-gradient(90deg,var(--rose),transparent); }
+        .rcard.real { border-color:rgba(16,185,129,.2);background:linear-gradient(150deg,#0C1729,rgba(16,185,129,.03)); }
+        .rcard.real::before { background:linear-gradient(90deg,var(--emerald),transparent); }
+
+        .card-head { display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px; }
+        .verdict { display:inline-flex;align-items:center;gap:6px;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;padding:5px 13px;border-radius:20px; }
+        .v-fake { background:rgba(244,63,94,.15);color:#FB7185;border:1px solid rgba(244,63,94,.3); }
+        .v-real { background:rgba(16,185,129,.12);color:#34D399;border:1px solid rgba(16,185,129,.25); }
+        .vdot { width:6px;height:6px;border-radius:50%; }
+        .v-fake .vdot { background:#F43F5E; }
+        .v-real .vdot { background:#10B981; }
+        .rating-row { display:flex;align-items:center;gap:3px;font-size:13px;color:var(--slate); }
+        .star-lit{color:#FBBF24} .star-dim{color:var(--slate-dim)}
+
+        .review-body { font-size:14px;line-height:1.72;color:#CBD5E1;margin-bottom:20px; }
+        .prob-bars { display:flex;flex-direction:column;gap:10px; }
+        .prob-row { display:grid;grid-template-columns:56px 1fr 46px;align-items:center;gap:10px; }
+        .plabel { font-size:12px;color:var(--slate);font-weight:500; }
+        .ptrack { height:6px;background:rgba(255,255,255,.05);border-radius:6px;overflow:hidden; }
+        .pfill { height:100%;border-radius:6px; }
+        .pfill-f { background:linear-gradient(90deg,#F43F5E,#FB7185); }
+        .pfill-r { background:linear-gradient(90deg,#10B981,#34D399); }
+        .ppct { font-size:12px;font-weight:600;font-family:'Space Grotesk',sans-serif;text-align:right; }
+        .ppct-f{color:#FB7185} .ppct-r{color:#34D399}
+
+        .how-wrap { position:relative;z-index:1;max-width:860px;margin:0 auto 80px;padding:0 24px; }
+        .section-eye { font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--indigo);margin-bottom:10px; }
+        .section-h { font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700;margin-bottom:32px; }
+        .how-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:18px; }
+        .how-card { background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:28px 22px;text-align:center; }
+        .how-ico { font-size:30px;margin-bottom:14px; }
+        .how-h { font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;margin-bottom:8px; }
+        .how-p { font-size:13px;color:var(--slate);line-height:1.6; }
+
+        footer { position:relative;z-index:1;border-top:1px solid var(--border);padding:24px 48px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px; }
+        .foot-brand { font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;color:var(--slate); }
+        .foot-note { font-size:13px;color:var(--slate-dim); }
+
+        @media(max-width:640px){
+            nav{padding:14px 20px}
+            .hero{padding:56px 20px 40px}
+            .input-row{flex-direction:column}
+            .btn-submit{justify-content:center}
+            .review-grid{grid-template-columns:1fr}
+            .how-grid{grid-template-columns:1fr}
+            .vdiv{display:none}
+            footer{flex-direction:column;text-align:center}
+        }
+        @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important}}
+    </style>
+</head>
+<body>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <nav>
+        <div class="nav-brand">
+            <div class="brand-icon">🛡️</div>
+            ReviewGuard
+        </div>
+        <span class="nav-pill">AI-Powered</span>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-eyebrow">
+            <span class="pulse-dot"></span>
+            Flipkart Review Intelligence
+        </div>
+        <h1>Spot <span class="gradient-text">Fake Reviews</span><br>Before You Buy</h1>
+        <p class="hero-sub">Paste any Flipkart product URL. Our ML model scrapes live reviews and reveals which ones were engineered to mislead.</p>
+        <div class="stats-row">
+            <div class="stat"><div class="stat-val">TF-IDF</div><div class="stat-lbl">Text Vectorization</div></div>
+            <div class="vdiv"></div>
+            <div class="stat"><div class="stat-val">ML Model</div><div class="stat-lbl">Trained Classifier</div></div>
+            <div class="vdiv"></div>
+            <div class="stat"><div class="stat-val">Live</div><div class="stat-lbl">Real-time Scraping</div></div>
+        </div>
+    </section>
+
+    <div class="form-wrap">
+        <div class="form-card">
+            <form method="POST" onsubmit="this.querySelector('.btn-submit').classList.add('loading')">
+                <div class="input-row">
+                    <div class="input-box">
+                        <span class="input-ico">🔗</span>
+                        <input type="url" name="product_url"
+                            placeholder="https://www.flipkart.com/product/p/..."
+                            value="{{ product_url }}" required autocomplete="off">
+                    </div>
+                    <button type="submit" class="btn-submit">
+                        <span class="btn-label">🔍&nbsp;&nbsp;Analyze Reviews</span>
+                        <div class="btn-spinner"></div>
+                    </button>
+                </div>
+                <p class="form-hint">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    Scraping may take 20–40 seconds. Keep this tab open.
+                </p>
+            </form>
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="error-wrap">
+        <div class="error-inner">
+            <span class="error-ico">⚠️</span>
+            <p class="error-txt">{{ error }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if results %}
+    {% set n_fake = results | selectattr('prediction','equalto','Fake Review') | list | length %}
+    {% set n_real = results | selectattr('prediction','equalto','Real Review') | list | length %}
+    {% set trust  = (n_real / results|length * 100) | round | int %}
+    <section class="results-wrap">
+        <div class="results-topbar">
+            <div class="results-title">Analysis Complete</div>
+            <div class="badge-row">
+                <span class="badge badge-f">⚠ {{ n_fake }} Fake</span>
+                <span class="badge badge-r">✓ {{ n_real }} Real</span>
+            </div>
+        </div>
+        <div class="summary">
+            <div class="sum-item"><div class="sum-num c-indigo">{{ results|length }}</div><div class="sum-lbl">Reviews Scanned</div></div>
+            <div class="sdiv"></div>
+            <div class="sum-item"><div class="sum-num c-rose">{{ n_fake }}</div><div class="sum-lbl">Fake Detected</div></div>
+            <div class="sdiv"></div>
+            <div class="sum-item"><div class="sum-num c-green">{{ n_real }}</div><div class="sum-lbl">Likely Genuine</div></div>
+            <div class="sdiv"></div>
+            <div class="trust-block">
+                <div class="trust-top">
+                    <span>Trust Score</span>
+                    <span class="trust-score" style="color:{% if trust>=70 %}#34D399{% elif trust>=40 %}#FBBF24{% else %}#FB7185{% endif %}">{{ trust }}%</span>
+                </div>
+                <div class="trust-track"><div class="trust-fill" style="width:{{ trust }}%"></div></div>
+            </div>
+        </div>
+        <div class="review-grid">
+            {% for item in results %}
+            {% set is_fake = item.prediction == 'Fake Review' %}
+            <div class="rcard {{ 'fake' if is_fake else 'real' }}" style="animation-delay:{{ loop.index0 * 0.06 }}s">
+                <div class="card-head">
+                    <div class="verdict {{ 'v-fake' if is_fake else 'v-real' }}">
+                        <span class="vdot"></span>{{ item.prediction }}
+                    </div>
+                    <div class="rating-row">
+                        {% for i in range(1,6) %}<span class="{{ 'star-lit' if i <= item.rating else 'star-dim' }}">★</span>{% endfor %}
+                        &nbsp;{{ item.rating }}
+                    </div>
+                </div>
+                <p class="review-body">"{{ item.review }}"</p>
+                <div class="prob-bars">
+                    <div class="prob-row">
+                        <div class="plabel">Fake</div>
+                        <div class="ptrack"><div class="pfill pfill-f" style="width:{{ item.fake_probability }}%"></div></div>
+                        <div class="ppct ppct-f">{{ item.fake_probability }}%</div>
+                    </div>
+                    <div class="prob-row">
+                        <div class="plabel">Real</div>
+                        <div class="ptrack"><div class="pfill pfill-r" style="width:{{ item.real_probability }}%"></div></div>
+                        <div class="ppct ppct-r">{{ item.real_probability }}%</div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if not results and not error %}
+    <section class="how-wrap">
+        <div class="section-eye">How it works</div>
+        <div class="section-h">Three steps to the truth</div>
+        <div class="how-grid">
+            <div class="how-card">
+                <div class="how-ico">🌐</div>
+                <div class="how-h">Live Scraping</div>
+                <div class="how-p">Selenium navigates Flipkart's review page and extracts up to 20 verified purchase reviews in real-time.</div>
+            </div>
+            <div class="how-card">
+                <div class="how-ico">🧹</div>
+                <div class="how-h">Text Processing</div>
+                <div class="how-p">Each review is lemmatized, stripped of stopwords, and vectorized via TF-IDF combined with the star rating.</div>
+            </div>
+            <div class="how-card">
+                <div class="how-ico">🤖</div>
+                <div class="how-h">ML Verdict</div>
+                <div class="how-p">A trained classifier scores fake vs real probability for every review with per-review confidence percentages.</div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <footer>
+        <div class="foot-brand">🛡️ ReviewGuard</div>
+        <div class="foot-note">Results are probabilistic estimates. Always use your own judgment.</div>
+    </footer>
+</body>
+</html>
